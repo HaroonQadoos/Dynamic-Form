@@ -1,0 +1,350 @@
+@import 'tailwindcss';
+
+/*
+ * Dark theme. The neutral scale is inverted (50 = darkest, 900 = lightest) so the existing
+ * "light background / dark text" classes read correctly on dark without touching every component.
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
+
+  /* Dark forest palette. */
+  --color-canvas: #151b12;
+  --color-panel: #1a2117;
+  --color-surface: #1a2117;
+  --color-field: #242c20;
+  --color-on-brand: #12170f;
+
+  --color-slate-50: #1b2218;
+  --color-slate-100: #222a1e;
+  --color-slate-200: #2f3a2a;
+  --color-slate-300: #3a4e36;
+  --color-slate-400: #5e7a57;
+  --color-slate-500: #a3ad97;
+  --color-slate-600: #b6bfaa;
+  --color-slate-700: #c9cfbd;
+  --color-slate-800: #d6ddcb;
+  --color-slate-900: #e7eadd;
+
+  --color-brand-50: #283124;
+  --color-brand-100: #3b4420;
+  --color-brand-500: #c4d05e;
+  --color-brand-600: #b3c24a;
+  --color-brand-700: #c4d05e;
+
+  --color-red-50: #2e1717;
+  --color-red-100: #3a1c1c;
+  --color-red-300: #6b2b28;
+  --color-red-500: #ff8e85;
+  --color-red-600: #ff8e85;
+  --color-red-700: #ffb0a8;
+  --color-amber-50: #2a2112;
+  --color-amber-100: #3a2c14;
+  --color-amber-800: #ebbe6a;
+  --color-emerald-100: #11261c;
+  --color-emerald-800: #5ed7a8;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* Light theme: same token names, normal neutral scale. Set by the theme switch; the public form always uses it. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-canvas: #f4f3ee;
+  --color-panel: #fbfbf8;
+  --color-surface: #ffffff;
+  --color-field: #f2f1ea;
+  --color-on-brand: #f4f6ec;
+
+  --color-slate-50: #f8f8f4;
+  --color-slate-100: #efeee7;
+  --color-slate-200: #e2e1d7;
+  --color-slate-300: #cfcdbf;
+  --color-slate-400: #a3a796;
+  --color-slate-500: #62695a; /* 4.5:1+ on canvas and panels */
+  --color-slate-600: #535b4a;
+  --color-slate-700: #3a4234;
+  --color-slate-800: #243021;
+  --color-slate-900: #1b2418;
+
+  --color-brand-50: #eef2e2;
+  --color-brand-100: #dfe7c4;
+  --color-brand-500: #4f6b47;
+  --color-brand-600: #3a4e36;
+  --color-brand-700: #2c3d29;
+
+  --color-red-50: #fdf1ef;
+  --color-red-100: #fbe1dd;
+  --color-red-300: #f0a59b;
+  --color-red-500: #d9493b;
+  --color-red-600: #c23a2d;
+  --color-red-700: #9f2d22;
+  --color-amber-50: #fdf6e7;
+  --color-amber-100: #f8e8c2;
+  --color-amber-800: #8a5a10;
+  --color-emerald-100: #dcf3e8;
+  --color-emerald-800: #1f6b4a;
+}
+
+/* Tailwind v4 dropped the pointer cursor on buttons; bring it back everywhere. */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+select,
+summary,
+input[type='checkbox'],
+input[type='radio'] {
+  cursor: pointer;
+}
+label:has(input[type='checkbox']),
+label:has(input[type='radio']) {
+  cursor: pointer;
+}
+
+body {
+  @apply bg-canvas text-slate-900 antialiased;
+}
+
+/* Public form text is green. */
+.public-form,
+.public-form :is(h1, .q-label, input, select, textarea) {
+  color: var(--color-brand-600);
+}
+
+/* Public form: each question is a square outlined box with a small caps label inside. */
+.public-form .q-field {
+  border: 1px solid color-mix(in srgb, var(--color-brand-500) 45%, transparent);
+  border-radius: 0.875rem;
+  padding: 0.75rem 1rem;
+  transition: border-color 0.15s;
+}
+.public-form .q-field:focus-within {
+  border-color: var(--color-brand-600);
+}
+.public-form .q-field:has([aria-invalid='true']) {
+  border-color: var(--color-red-500);
+}
+.public-form .q-field [role='alert'] {
+  display: none; /* the public form shows one error banner above the buttons instead */
+}
+.public-form .q-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+}
+.public-form .q-field :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0.125rem 0;
+  box-shadow: none;
+}
+.public-form .q-field :is(select, input[type='date'], input[type='time']) {
+  width: 100%;
+  max-width: none;
+  cursor: pointer;
+}
+.public-form .q-field input[aria-label='Other answer'] {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-brand-500) 45%, transparent);
+}
+.public-form textarea {
+  min-height: 6rem;
+}
+
+/* Quill rich-text box (paragraph + short answer). */
+.rich-text {
+  @apply rounded-lg bg-field text-sm text-slate-900 transition;
+}
+.rich-text:focus-within {
+  box-shadow: 0 0 0 2px var(--color-brand-100);
+}
+.rich-text:has([aria-invalid='true']) {
+  box-shadow: 0 0 0 1px var(--color-red-500);
+}
+.rich-text .ql-toolbar.ql-snow {
+  border: 0;
+  border-bottom: 1px solid var(--color-slate-200);
+  padding: 4px 6px;
+  font-family: inherit;
+  color: var(--color-slate-600);
+}
+.rich-text .ql-snow .ql-stroke {
+  stroke: currentColor;
+}
+.rich-text .ql-snow .ql-fill {
+  fill: currentColor;
+}
+.rich-text .ql-toolbar.ql-snow :is(button:hover, button.ql-active) {
+  color: var(--color-brand-600);
+  background: color-mix(in srgb, var(--color-brand-500) 15%, transparent);
+  border-radius: 0.375rem;
+}
+.rich-text .ql-toolbar.ql-snow :is(button:hover, button.ql-active) .ql-stroke {
+  stroke: var(--color-brand-600);
+}
+.rich-text .ql-toolbar.ql-snow :is(button:hover, button.ql-active) .ql-fill {
+  fill: var(--color-brand-600);
+}
+.rich-text .ql-container.ql-snow {
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+}
+.rich-text .ql-editor {
+  min-height: 6rem;
+  padding: 0.5rem 0.75rem;
+}
+.rich-text-line .ql-editor {
+  min-height: 0;
+}
+.rich-text .ql-editor.ql-blank::before {
+  left: 0.75rem;
+  right: 0.75rem;
+  color: var(--color-slate-400);
+  font-style: normal;
+}
+.rich-text .ql-snow .ql-tooltip {
+  z-index: 10;
+  border-radius: 0.5rem;
+}
+.public-form .rich-text {
+  background: transparent;
+  color: var(--color-brand-600);
+  box-shadow: none;
+}
+.public-form .rich-text .ql-toolbar.ql-snow {
+  padding: 0 0 0.25rem;
+  color: var(--color-brand-600);
+  border-bottom-color: color-mix(in srgb, var(--color-brand-500) 25%, transparent);
+}
+.public-form .rich-text .ql-editor {
+  padding: 0.5rem 0 0.125rem;
+}
+.public-form .rich-text .ql-editor.ql-blank::before {
+  left: 0;
+  right: 0;
+}
+
+.rich-text .ql-editor img,
+.rich-answer img {
+  display: block;
+  max-width: 100%;
+  max-height: 20rem;
+  margin: 0.5rem 0;
+  border-radius: 0.5rem;
+}
+
+/* A rich-text answer on the response page. */
+.rich-answer p {
+  margin: 0;
+}
+.rich-answer ul {
+  @apply list-disc pl-5;
+}
+.rich-answer ol {
+  @apply list-decimal pl-5;
+}
+.rich-answer a {
+  @apply text-brand-600 underline;
+}
+
+/* Small mono caps label, e.g. "LIVE PREVIEW · STEP 1 OF 4". */
+/* Green glow used by the stat cards. */
+.glow-card {
+  background: radial-gradient(120% 90% at 85% 30%, #5e7a57 0%, #3a4e36 30%, #1b2418 70%, #12170f 100%);
+  color: #e7eadd;
+}
+.glow-card-soft {
+  background: radial-gradient(120% 90% at 30% 90%, #a9bb9e 0%, #5e7a57 35%, #2a3a26 75%, #1b2418 100%);
+  color: #f4f6ec;
+}
+
+.eyebrow {
+  @apply font-mono text-[10px] font-medium tracking-[0.12em] text-slate-500 uppercase;
+}
+
+@keyframes reveal-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes reveal-out {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+.reveal-in { animation: reveal-in 200ms ease-out; }
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.5); }
+  70% { transform: scale(1.1); }
+}
+.pop-in { animation: pop-in 350ms ease-out; }
+.reveal-out { animation: reveal-out 200ms ease-in forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-in, .reveal-out, .pop-in { animation: none; }
+}
+
+/* Themed dropdown lists (Chromium 135+ customizable select). Other browsers keep the native list. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  select::picker-icon {
+    color: var(--color-slate-500);
+    transition: rotate 0.15s;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  ::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--color-slate-200);
+    border-radius: 12px;
+    background: var(--color-surface);
+    color: var(--color-slate-800);
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.35);
+  }
+  select option {
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  select option:hover,
+  select option:focus-visible {
+    background: var(--color-slate-100);
+    color: var(--color-slate-900);
+    outline: none;
+  }
+  select option:checked {
+    background: var(--color-brand-50);
+    color: var(--color-slate-900);
+    font-weight: 500;
+  }
+  select option::checkmark {
+    color: var(--color-brand-600);
+  }
+}
+
+/* Themed confirm/prompt popup (components/ui/Dialog.tsx) */
+.app-dialog[open] {
+  animation: dialog-in 160ms ease-out;
+}
+.app-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(3px);
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}

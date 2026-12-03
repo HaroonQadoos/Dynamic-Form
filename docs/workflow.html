@@ -1,0 +1,604 @@
+<title>Dynamic Form Workflow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column; plain-language stories, each step tagged by which part of the app does it */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --fg:#17202b; --muted:#5b6675; --line:#dde2e9;
+  --accent:#1f6feb;
+  --web:#1f6feb; --web-bg:#e8f0fe;
+  --api:#1a7f4b; --api-bg:#e4f4ea;
+  --shared:#8a4fd8; --shared-bg:#f1e9fc;
+  --db:#b26a00; --db-bg:#fbf0dc;
+  --code-bg:#eef1f5;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Inter", system-ui, -apple-system, sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f141a; --panel:#161d26; --fg:#e4e9f0; --muted:#97a3b3; --line:#2a3441;
+  --accent:#6ea8ff;
+  --web:#6ea8ff; --web-bg:#16263d; --api:#5fd09a; --api-bg:#13291f;
+  --shared:#c09bff; --shared-bg:#251c38; --db:#f0b35a; --db-bg:#30230f; --code-bg:#1d2530;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f141a; --panel:#161d26; --fg:#e4e9f0; --muted:#97a3b3; --line:#2a3441;
+  --accent:#6ea8ff;
+  --web:#6ea8ff; --web-bg:#16263d; --api:#5fd09a; --api-bg:#13291f;
+  --shared:#c09bff; --shared-bg:#251c38; --db:#f0b35a; --db-bg:#30230f; --code-bg:#1d2530;
+  color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:820px;margin:0 auto;padding-block:40px 80px;display:flex;flex-direction:column;gap:52px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:2.4rem}
+h2{font-size:1.6rem}
+p{margin:0;max-width:66ch}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px}
+section{display:flex;flex-direction:column;gap:18px}
+.eyebrow{font:600 .72rem/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lead{font-size:1.08rem;color:var(--muted)}
+.tag{display:inline-block;font:600 .7rem/1 var(--mono);letter-spacing:.05em;padding:5px 7px;border-radius:5px;white-space:nowrap}
+.t-web{color:var(--web);background:var(--web-bg)}
+.t-api{color:var(--api);background:var(--api-bg)}
+.t-shared{color:var(--shared);background:var(--shared-bg)}
+.t-db{color:var(--db);background:var(--db-bg)}
+.diagram{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.diagram pre.mermaid{margin:0;background:none;text-align:center}
+.parts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.part{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.part .like{font-weight:600}
+.part p{color:var(--muted);font-size:.95rem}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;counter-reset:s}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:2.2rem 1fr;gap:4px 14px;padding:14px 0;border-top:1px solid var(--line)}
+ol.steps>li::before{content:counter(s);grid-row:span 2;font:700 1.05rem/1 var(--display);color:var(--accent);
+  width:2rem;height:2rem;display:grid;place-items:center;border:1.5px solid var(--accent);border-radius:50%}
+ol.steps .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+ol.steps .head b{font-weight:600}
+ol.steps p{color:var(--muted);min-width:0}
+.example{border-left:3px solid var(--shared);background:var(--shared-bg);padding:12px 16px;border-radius:0 8px 8px 0}
+.example b{color:var(--shared)}
+.key{background:var(--panel);border:1.5px solid var(--accent);border-radius:10px;padding:16px 18px;font-size:1.05rem}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.94rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 .72rem/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.95rem}
+nav.toc a{color:var(--accent);text-decoration:none}
+nav.toc a:hover,nav.toc a:focus-visible{text-decoration:underline}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fn-group{display:flex;flex-direction:column;gap:14px}
+.fn-group>h3{font-size:1.2rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:8px}
+.fn{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.fn-name{font:600 1rem/1.3 var(--mono);word-break:break-word}
+.fn-file{font:400 .78rem/1.3 var(--mono);color:var(--muted);word-break:break-all}
+.fn-what{font-weight:500}
+.fn ol{margin:0;padding-left:1.3rem;display:flex;flex-direction:column;gap:4px;color:var(--muted)}
+.fn ol li::marker{color:var(--accent);font-weight:600}
+.io{font:400 .82rem/1.5 var(--mono);background:var(--code-bg);border-radius:6px;padding:10px 12px;overflow-x:auto;white-space:pre;margin:0}
+@media (max-width:560px){h1{font-size:1.9rem}h2{font-size:1.35rem}.parts{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:14px">
+  <span class="eyebrow">~/Dynamic Form · simple guide</span>
+  <h1>How Dynamic Form works</h1>
+  <p class="lead">It's like Google Forms. You make a form, share a link, people answer it, and you read the answers. Below is the whole thing in plain words.</p>
+  <nav class="toc" aria-label="Sections">
+    <a href="#parts">The 4 parts</a><a href="#make">You make a form</a><a href="#fill">Someone answers</a>
+    <a href="#hide">Hidden questions</a><a href="#read">You read answers</a><a href="#run">How to run it</a><a href="#code">For developers</a><a href="#functions">The functions, step by step</a>
+  </nav>
+</header>
+
+<section id="parts">
+  <span class="eyebrow">Start here</span>
+  <h2>The 4 parts</h2>
+  <p>Think of the app as a small shop that makes questionnaires.</p>
+  <div class="parts">
+    <div class="part"><span class="tag t-web">WEBSITE</span><span class="like">The shop counter</span>
+      <p>The pages you see and click. Runs at <code>localhost:5173</code>.</p></div>
+    <div class="part"><span class="tag t-api">WORKER</span><span class="like">The person in the back</span>
+      <p>Checks everything and saves it. This is the API at <code>localhost:3000</code>.</p></div>
+    <div class="part"><span class="tag t-shared">RULE BOOK</span><span class="like">One shared list of rules</span>
+      <p>Says what a valid form and a valid answer look like. The counter and the worker both use it.</p></div>
+    <div class="part"><span class="tag t-db">CABINET</span><span class="like">The filing cabinet</span>
+      <p>Where forms and answers are stored. This is MongoDB.</p></div>
+  </div>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  P["You or a visitor"] --> W["WEBSITE<br/>the counter"]
+  W -- "sends request" --> A["WORKER<br/>the back room"]
+  A --> D[("CABINET<br/>MongoDB")]
+  R[["RULE BOOK"]] -.-> W
+  R -.-> A
+  </pre></div>
+</section>
+
+<section id="make">
+  <span class="eyebrow">Story 1</span>
+  <h2>You make a form</h2>
+  <ol class="steps">
+    <li><div class="head"><span class="tag t-web">WEBSITE</span><b>Log in</b></div>
+      <p>You type your email and password. The worker gives you a pass (a "token") that proves you're the admin. Without it you can't open the admin pages.</p></li>
+    <li><div class="head"><span class="tag t-web">WEBSITE</span><b>Add questions</b></div>
+      <p>Pick from 10 types: short text, long text, one choice, many choices, dropdown, star rating, two kinds of grid, date and time. Drag questions to change their order.</p></li>
+    <li><div class="head"><span class="tag t-web">WEBSITE</span><b>It saves by itself</b></div>
+      <p>When you stop typing for about 1.5 seconds, the form is saved automatically. There's no Save button to remember.</p></li>
+    <li><div class="head"><span class="tag t-api">WORKER</span><span class="tag t-shared">RULE BOOK</span><b>The worker checks it</b></div>
+      <p>Example: a multiple choice question needs at least 2 options. If something is wrong, a red message appears on that exact question.</p></li>
+    <li><div class="head"><span class="tag t-api">WORKER</span><span class="tag t-db">CABINET</span><b>Click Publish</b></div>
+      <p>The app makes a locked copy called <b>version 1</b>. Now people can answer it. If you change the form and publish again, that becomes <b>version 2</b>. Until then visitors still see version 1.</p></li>
+    <li><div class="head"><span class="tag t-api">WORKER</span><b>Close or delete</b></div>
+      <p><b>Close</b> stops new answers. <b>Delete</b> hides the form, but the data is kept in the cabinet.</p></li>
+  </ol>
+</section>
+
+<section id="fill">
+  <span class="eyebrow">Story 2</span>
+  <h2>Someone answers the form</h2>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  O["Opens the link"] --> F["Answers questions<br/>some appear or disappear"]
+  F --> S["Clicks Submit"]
+  S --> C1{"Browser check<br/>OK?"}
+  C1 -- no --> E1["Shows the mistake<br/>right away"] --> F
+  C1 -- yes --> C2{"Worker checks again<br/>OK?"}
+  C2 -- no --> E1
+  C2 -- yes --> SV[("Saved in cabinet")] --> T["Thank-you message"]
+  </pre></div>
+  <ol class="steps">
+    <li><div class="head"><span class="tag t-web">WEBSITE</span><b>Open the link</b></div>
+      <p>For example <code>localhost:5173/f/customer-feedback</code>. No login needed.</p></li>
+    <li><div class="head"><span class="tag t-web">WEBSITE</span><span class="tag t-shared">RULE BOOK</span><b>Questions appear or disappear</b></div>
+      <p>Some questions only show up for certain answers. See <a href="#hide" style="color:var(--accent)">Hidden questions</a> below.</p></li>
+    <li><div class="head"><span class="tag t-web">WEBSITE</span><b>First check, in the browser</b></div>
+      <p>On Submit, the browser checks the answers: required questions answered, email looks like an email, and so on. Mistakes show instantly and the page jumps to the first one.</p></li>
+    <li><div class="head"><span class="tag t-api">WORKER</span><b>Second check, by the worker</b></div>
+      <p>The worker checks everything again, because someone could skip the browser and send fake data. It also blocks:</p></li>
+    <li><div class="head"><span class="tag t-api">WORKER</span><b>Spam and abuse</b></div>
+      <p>Too many submissions in one minute from one computer. Bots, which fill in a hidden trap box that real people never see. Forms that are closed.</p></li>
+    <li><div class="head"><span class="tag t-db">CABINET</span><b>Saved</b></div>
+      <p>The answers are stored with the version number of the form. The person sees a thank-you message.</p></li>
+  </ol>
+</section>
+
+<section id="hide">
+  <span class="eyebrow">The smart part</span>
+  <h2>Hidden questions (conditional logic)</h2>
+  <p>A question can have a rule like "only show me if…". The rule can only look at questions <b>above</b> it.</p>
+  <div class="example"><b>Example from the sample form:</b> "How was the service?" If the person gives <b>1 or 2 stars</b>, a new question appears: <b>"What went wrong?"</b>. If they give 3 or more, it stays hidden.</div>
+  <div class="tbl"><table>
+    <thead><tr><th>This question…</th><th>…only shows when</th></tr></thead>
+    <tbody>
+      <tr><td>Which store did you visit?</td><td>They heard about you "In store"</td></tr>
+      <tr><td>What went wrong?</td><td>Service rating is below 3</td></tr>
+      <tr><td>Best times to contact you</td><td>They typed an email</td></tr>
+    </tbody>
+  </table></div>
+  <p>If a question is hidden, its answer is thrown away and it can't block Submit, even if it's marked required.</p>
+</section>
+
+<section id="read">
+  <span class="eyebrow">Story 3</span>
+  <h2>You read the answers</h2>
+  <ol class="steps">
+    <li><div class="head"><span class="tag t-web">WEBSITE</span><b>Open Responses</b></div>
+      <p>See every answer in a table, newest first, a page at a time.</p></li>
+    <li><div class="head"><span class="tag t-web">WEBSITE</span><b>Pick a version</b></div>
+      <p>Show only answers from version 1, version 2, and so on, since the questions may differ between them.</p></li>
+    <li><div class="head"><span class="tag t-api">WORKER</span><b>Export CSV</b></div>
+      <p>Download every answer as a file you can open in Excel or Google Sheets.</p></li>
+  </ol>
+</section>
+
+<div class="key"><b>The one big idea:</b> the browser and the worker follow the <b>same rule book</b>. So what the browser says is OK is exactly what the server accepts, with no surprises.</div>
+
+<section id="run">
+  <span class="eyebrow">Practical</span>
+  <h2>How to run it</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Type this in the Dynamic Form folder</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>docker compose up -d</code></td><td>Starts the filing cabinet (MongoDB)</td></tr>
+      <tr><td><code>npm run seed</code></td><td>Adds the admin login and the sample form (only needed once)</td></tr>
+      <tr><td><code>npm run dev</code></td><td>Starts the website and the worker together</td></tr>
+      <tr><td><code>npm test</code></td><td>Runs all automatic checks</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>Open in browser</th><th>What you'll see</th></tr></thead>
+    <tbody>
+      <tr><td><code>localhost:5173/login</code></td><td>Admin login: <code>admin@example.com</code> / <code>admin12345</code></td></tr>
+      <tr><td><code>localhost:5173/f/customer-feedback</code></td><td>The sample form, as a visitor sees it</td></tr>
+      <tr><td><code>localhost:3000/docs</code></td><td>List of all worker (API) addresses</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="code">
+  <span class="eyebrow">For developers</span>
+  <h2>Where each part lives in the code</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Part</th><th>Folder</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag t-web">WEBSITE</span></td><td><code>apps/web</code>: React pages, the form builder, the public form</td></tr>
+      <tr><td><span class="tag t-api">WORKER</span></td><td><code>apps/api</code>: NestJS: login, forms, submissions, CSV</td></tr>
+      <tr><td><span class="tag t-shared">RULE BOOK</span></td><td><code>packages/shared</code>: Zod rules + show/hide logic</td></tr>
+      <tr><td><span class="tag t-db">CABINET</span></td><td>MongoDB in Docker (<code>docker-compose.yml</code>)</td></tr>
+    </tbody>
+  </table></div>
+  <p>The README in the project folder has the full technical details, including how to add a new question type.</p>
+</section>
+
+<section id="functions">
+  <span class="eyebrow">Inside the code</span>
+  <h2>The functions, step by step</h2>
+  <p>A function is a small named piece of code that does one job. Below are the important ones, grouped by part. Each card says where it lives, what it does, the steps it follows, and an example.</p>
+  <p>First, here's who calls whom when someone clicks <b>Submit</b>:</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart TD
+  A["FormRenderer<br/>(website)"] -- "check in browser" --> B["submissionResolver"]
+  B --> V1["validate steps<br/>(rule book)"]
+  A -- "send answers" --> C["SubmissionsService.submit<br/>(worker)"]
+  C --> D["findLiveVersion"]
+  C --> E["assertAccepting"]
+  C --> F["sanitize"]
+  C --> G["validateSubmission<br/>(rule book)"]
+  G --> G1["normalizeAnswers"]
+  G --> G2["evaluateVisibility"]
+  G2 --> G3["evaluateRule"]
+  G --> G4["stripHiddenAnswers"]
+  G --> G5["buildSubmissionSchema"]
+  C --> H[("save to cabinet")]
+  </pre></div>
+
+  <div class="fn-group">
+    <h3><span class="tag t-shared">RULE BOOK</span> packages/shared</h3>
+
+    <div class="fn">
+      <span class="fn-name">normalizeAnswers(raw)</span>
+      <span class="fn-file">packages/shared/src/engine/normalize.ts</span>
+      <span class="fn-what">Cleans up answers so "empty" always means the same thing.</span>
+      <ol>
+        <li>Go through every answer.</li>
+        <li>Text: remove spaces at the start and end. If nothing is left, treat it as unanswered.</li>
+        <li>Lists (checkboxes): clean each item, drop empty ones. Empty list means unanswered.</li>
+        <li>Grids (objects): clean each row, drop empty rows. Nothing left means unanswered.</li>
+        <li>Remove all unanswered questions from the result.</li>
+      </ol>
+      <pre class="io">in:  { name: "  Ali ", email: "", likes: [] }
+out: { name: "Ali" }</pre>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">evaluateRule(rule, answer)</span>
+      <span class="fn-file">packages/shared/src/engine/visibility.ts</span>
+      <span class="fn-what">Answers yes or no for a single rule.</span>
+      <ol>
+        <li><code>is_empty</code> / <code>is_not_empty</code>: just check whether there's an answer.</li>
+        <li>If the answer is empty: "not equals" and "not contains" say <b>yes</b>, every other operator says <b>no</b>.</li>
+        <li><code>equals</code> / <code>not_equals</code>: compare the answer with the value.</li>
+        <li><code>contains</code>: for checkboxes, is that option ticked? For text, does it include the words (ignoring upper/lower case)?</li>
+        <li><code>greater_than</code> / <code>less_than</code>: compare numbers (rating) or dates and times.</li>
+      </ol>
+      <pre class="io">rule: service_rating less_than 3,  answer: 2  →  true</pre>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">evaluateVisibility(fields, answers)</span>
+      <span class="fn-file">packages/shared/src/engine/visibility.ts</span>
+      <span class="fn-what">Works out which questions should be shown right now.</span>
+      <ol>
+        <li>Sort the questions top to bottom.</li>
+        <li>Start with an empty "visible" list.</li>
+        <li>For each question: no rules means add it to visible.</li>
+        <li>With rules: run <code>evaluateRule</code> for each rule. <b>AND</b> needs all to pass, <b>OR</b> needs one.</li>
+        <li>When a rule reads an earlier question that is hidden, it treats that answer as empty, so chains of hidden questions work.</li>
+        <li>Return the list of visible question keys.</li>
+      </ol>
+      <pre class="io">answers: { service_rating: 2 }
+out: { ..., "service_rating", "what_went_wrong", ... }</pre>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">buildAnswerSchema(field)</span>
+      <span class="fn-file">packages/shared/src/engine/answer-schemas.ts</span>
+      <span class="fn-what">Makes the checking rule for one question, based on its type.</span>
+      <ol>
+        <li>Short / long text: must be text, not too long or too short, and match the pattern (email, phone, URL, number or custom).</li>
+        <li>Multiple choice / dropdown: must be one of the options, or "other: …" if Other is allowed.</li>
+        <li>Checkboxes: only real options, no repeats, within the minimum and maximum number of picks.</li>
+        <li>Rating: a whole number from 1 to the maximum.</li>
+        <li>Grids: only real rows and columns. If set, every row must be answered.</li>
+        <li>Date / time: correct format, inside the min/max range, and no past or future dates if that's switched off.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">buildSubmissionSchema(fields, visibleKeys)</span>
+      <span class="fn-file">packages/shared/src/engine/submission.ts</span>
+      <span class="fn-what">Builds the checker for the whole form.</span>
+      <ol>
+        <li>For each question, get its rule from <code>buildAnswerSchema</code>.</li>
+        <li>If the question is <b>required and visible</b>, an empty answer gives "This question is required".</li>
+        <li>Otherwise the question is optional.</li>
+        <li>Make it <b>strict</b>: any answer for a question that doesn't exist gives "Unknown question".</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">stripHiddenAnswers(fields, answers, visibleKeys)</span>
+      <span class="fn-file">packages/shared/src/engine/submission.ts</span>
+      <span class="fn-what">Throws away answers to hidden questions.</span>
+      <ol>
+        <li>Make a list of questions that are not visible.</li>
+        <li>Remove their answers.</li>
+        <li>Keep unknown keys, so the strict checker can reject them.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">validateSubmission(fields, rawAnswers)</span>
+      <span class="fn-file">packages/shared/src/engine/submission.ts</span>
+      <span class="fn-what">The main check. Runs all the functions above in order.</span>
+      <ol>
+        <li><code>normalizeAnswers</code>: clean the answers.</li>
+        <li><code>evaluateVisibility</code>: find the visible questions.</li>
+        <li><code>stripHiddenAnswers</code>: drop hidden answers.</li>
+        <li><code>buildSubmissionSchema</code> and run it.</li>
+        <li>If it passes: return <code>{ success: true, data }</code>.</li>
+        <li>If it fails: group the messages by question and return <code>{ success: false, errors }</code>.</li>
+      </ol>
+      <pre class="io">out: { success: false, errors: { email: ["Enter a valid email address"] } }</pre>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">formDefinitionSchema → checkDefinition(fields)</span>
+      <span class="fn-file">packages/shared/src/schemas/form-definition.ts</span>
+      <span class="fn-what">Checks that a <b>form you built</b> makes sense. The functions above check answers; this one checks the form itself.</span>
+      <ol>
+        <li>Every question key and id must be unique.</li>
+        <li>Each rule must point to a question that exists.</li>
+        <li>That question must come <b>earlier</b> in the form. This stops loops like "A depends on B, B depends on A".</li>
+        <li>The operator must suit that question's type. For example, "greater than" doesn't work on text.</li>
+        <li>The value must make sense: one of the options, a rating within range, a real date.</li>
+        <li>Each problem records its location, for example <code>fields.3.conditions.rules.0.value</code>, so the builder can show it on the right question.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="fn-group">
+    <h3><span class="tag t-api">WORKER</span> apps/api</h3>
+
+    <div class="fn">
+      <span class="fn-name">AuthService.login(email, password)</span>
+      <span class="fn-file">apps/api/src/auth/auth.service.ts</span>
+      <span class="fn-what">Logs the admin in.</span>
+      <ol>
+        <li>Find the user by email, ignoring upper/lower case.</li>
+        <li>Compare the password with the stored scrambled version (bcrypt).</li>
+        <li>Wrong email or password: "Invalid email or password" (401).</li>
+        <li>Correct: create a signed token (JWT) with the user id and email, and return it.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">JwtAuthGuard.canActivate(request)</span>
+      <span class="fn-file">apps/api/src/auth/jwt-auth.guard.ts</span>
+      <span class="fn-what">The door guard in front of every admin route.</span>
+      <ol>
+        <li>Read the <code>Authorization: Bearer &lt;token&gt;</code> header.</li>
+        <li>No token: "Missing bearer token" (401).</li>
+        <li>Check the token's signature and expiry date.</li>
+        <li>Bad or expired: "Invalid or expired token" (401).</li>
+        <li>Good: attach the user to the request and let it through.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">FormsService.create(dto, userId)</span>
+      <span class="fn-file">apps/api/src/forms/forms.service.ts</span>
+      <span class="fn-what">Makes a new, empty form.</span>
+      <ol>
+        <li>Make a web-address name (slug) from the title, for example "Customer Feedback" → <code>customer-feedback</code>.</li>
+        <li>If that slug is already taken: "Slug is already taken" (409).</li>
+        <li>Save a form with no questions, default settings and status <b>draft</b>.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">FormsService.saveDraft(id, body)</span>
+      <span class="fn-file">apps/api/src/forms/forms.service.ts</span>
+      <span class="fn-what">Called by autosave.</span>
+      <ol>
+        <li>Before this runs, the request body is checked with <code>draftUpdateSchema</code>. If it's invalid, it's rejected with errors.</li>
+        <li>Find the form (404 if missing or deleted).</li>
+        <li>Replace the draft questions and settings, plus the title and description if sent.</li>
+        <li>Save, then return the form and any key-change warnings.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">FormsService.publish(id)</span>
+      <span class="fn-file">apps/api/src/forms/forms.service.ts</span>
+      <span class="fn-what">Makes the draft live as a new version.</span>
+      <ol>
+        <li>Find the form.</li>
+        <li>Check the whole draft with <code>formDefinitionSchema</code>. If it's invalid, reject it with errors.</li>
+        <li>Collect key-change warnings.</li>
+        <li>New version number = current version + 1.</li>
+        <li>Save a frozen copy in <code>form_versions</code>.</li>
+        <li>Set the form's current version to the new number and its status to <b>published</b>.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">keyChangeWarnings(previous, next)</span>
+      <span class="fn-file">apps/api/src/form-engine/form-engine.service.ts</span>
+      <span class="fn-what">Warns you before old answers lose their matching question.</span>
+      <ol>
+        <li>Only runs if the form already has answers.</li>
+        <li>Compare the last published questions with the new ones, matched by question id.</li>
+        <li>A question is gone: "was deleted; existing responses keep its answers".</li>
+        <li>A key has changed: "changed from X to Y; existing responses still use X".</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">findLiveVersion(slug) · getPublic(slug) · assertAccepting(form, version)</span>
+      <span class="fn-file">apps/api/src/forms/forms.service.ts</span>
+      <span class="fn-what">Gets the form that visitors should see, and checks it's open.</span>
+      <ol>
+        <li>Find the form by slug. Deleted, still a draft, or never published gives 404.</li>
+        <li>Load the frozen copy for the current version.</li>
+        <li><code>getPublic</code>: if the form is closed, return 404. Otherwise send only the questions and settings, nothing private.</li>
+        <li><code>assertAccepting</code>: if the form is closed, responses are switched off, or the close date has passed, give "no longer accepting responses" (403).</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">sanitize(value)</span>
+      <span class="fn-file">apps/api/src/common/sanitize.ts</span>
+      <span class="fn-what">Cleans text before saving.</span>
+      <ol>
+        <li>Text: remove HTML tags such as <code>&lt;script&gt;</code> and trim spaces.</li>
+        <li>Lists and objects: clean everything inside them the same way.</li>
+      </ol>
+      <pre class="io">in:  "&lt;b&gt;Great&lt;/b&gt; service "   →   out: "Great service"</pre>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">SubmissionsService.submit(slug, body, client)</span>
+      <span class="fn-file">apps/api/src/submissions/submissions.service.ts</span>
+      <span class="fn-what">Receives a filled-in form.</span>
+      <ol>
+        <li>Before this runs, the rate limiter blocks a computer that sends too many submissions per minute (429).</li>
+        <li><code>findLiveVersion</code>: get the live form.</li>
+        <li><code>assertAccepting</code>: make sure it's open.</li>
+        <li><b>Bot trap:</b> if the hidden <code>company_website</code> box is filled in, pretend it worked but save nothing.</li>
+        <li>Scramble the visitor's IP address with a secret (a hash), so the real IP is never stored.</li>
+        <li>If the form allows only one response per person and this hash already answered: "already responded" (409).</li>
+        <li><code>sanitize</code> the answers, then run <code>validateSubmission</code>. If it fails, return a 400 with errors per question.</li>
+        <li>Save the answers, the version number, the IP hash and the browser name. Return the thank-you message.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">SubmissionsService.list(formId, page, limit, version)</span>
+      <span class="fn-file">apps/api/src/submissions/submissions.service.ts</span>
+      <span class="fn-what">Gives one page of answers to the Responses screen.</span>
+      <ol>
+        <li>Check that the form exists.</li>
+        <li>Filter by form, and by version if one was chosen.</li>
+        <li>Sort newest first, skip earlier pages, take <code>limit</code> rows.</li>
+        <li>Count the total at the same time, so the page buttons know how many pages there are.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">exportCsv(formId) → buildCsv(versions, rows)</span>
+      <span class="fn-file">apps/api/src/submissions/csv-export.ts</span>
+      <span class="fn-what">Builds the Excel-friendly file.</span>
+      <ol>
+        <li>Load every version (newest first) and every answer (oldest first).</li>
+        <li>Make columns from the newest version, then add columns only older versions had.</li>
+        <li>Grids get one column per row, for example <code>Rate us [Price]</code>.</li>
+        <li>Fill each row: lists joined with <code>; </code>, "other: x" shown as "Other: x", grid ids turned into labels.</li>
+        <li>Safety: a cell starting with <code>= + - @</code> gets a <code>'</code> in front so Excel won't run it as a formula.</li>
+        <li>Wrap cells containing commas, quotes or new lines in quotes.</li>
+      </ol>
+      <pre class="io">Submitted at,Version,Your name,Rate us [Price]
+2026-12-01T10:00:00Z,2,Ali,Good</pre>
+    </div>
+  </div>
+
+  <div class="fn-group">
+    <h3><span class="tag t-web">WEBSITE</span> apps/web</h3>
+
+    <div class="fn">
+      <span class="fn-name">labelToKey(label) · uniqueKey(base, taken)</span>
+      <span class="fn-file">apps/web/src/features/builder/keys.ts</span>
+      <span class="fn-what">Turns a question's text into a short code name (key).</span>
+      <ol>
+        <li>Make it lowercase and remove accents.</li>
+        <li>Replace anything that isn't a letter or number with <code>_</code>.</li>
+        <li>Trim <code>_</code> from the ends and cut it to 48 characters.</li>
+        <li>If it starts with a number, put <code>q_</code> in front. If it's empty, use <code>question</code>.</li>
+        <li><code>uniqueKey</code>: if the key is already taken, add <code>_2</code>, <code>_3</code>, and so on.</li>
+      </ol>
+      <pre class="io">"How did you hear about us?"  →  how_did_you_hear_about_us</pre>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">useBuilder(form)</span>
+      <span class="fn-file">apps/web/src/features/builder/useBuilder.ts</span>
+      <span class="fn-what">Holds the form you're editing and gives you the buttons' actions.</span>
+      <ol>
+        <li>Start from the saved draft (title, questions, settings).</li>
+        <li><code>addField(type)</code>: add a new question with a unique key. Its key will follow the label.</li>
+        <li><code>updateField</code>: change a question. If the key is still automatic and the label changed, make a new key from the label.</li>
+        <li>If the key changed, <code>renameRefs</code> updates every rule that used the old key, so logic never breaks.</li>
+        <li><code>setKey</code>: you typed a key yourself, so stop auto-following the label.</li>
+        <li><code>duplicateField</code>: copy the question with a new id, the key <code>…_copy</code> and the label "(copy)", placed right below.</li>
+        <li><code>removeField</code> and <code>moveField</code> (drag and drop). After every change, renumber the question order 0, 1, 2…</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">useAutosave(value, save)</span>
+      <span class="fn-file">apps/web/src/features/builder/useAutosave.ts</span>
+      <span class="fn-what">Saves automatically and tells you the save status.</span>
+      <ol>
+        <li>Turn the draft into text (a snapshot) so changes are easy to spot.</li>
+        <li>If it differs from the last saved snapshot, it's <b>unsaved</b>. Start a 1.5 second timer.</li>
+        <li>If you type again, restart the timer, so it only saves once you pause.</li>
+        <li>When the timer ends: status is <b>saving</b>, then call the API.</li>
+        <li>Success: remember the snapshot, show <b>saved</b> and any warnings.</li>
+        <li>Error: keep the server errors with that snapshot. They show until you change something, so they never describe an old version.</li>
+        <li>While unsaved, closing the tab asks "Leave site?".</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">submissionResolver(fields)</span>
+      <span class="fn-file">apps/web/src/features/public-form/submission-resolver.ts</span>
+      <span class="fn-what">The browser's copy of the server check.</span>
+      <ol>
+        <li>Clean the answers (<code>normalizeAnswers</code>).</li>
+        <li>Find the visible questions (<code>evaluateVisibility</code>).</li>
+        <li>Build the checker (<code>buildSubmissionSchema</code>).</li>
+        <li>Check the visible answers and give any errors to the form library (React Hook Form) to display.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">FormRenderer({ fields, onSubmit })</span>
+      <span class="fn-file">apps/web/src/features/public-form/FormRenderer.tsx</span>
+      <span class="fn-what">Draws the form visitors fill in. The builder's Preview uses it too.</span>
+      <ol>
+        <li>Sort the questions and set up React Hook Form with <code>submissionResolver</code>.</li>
+        <li>Watch every answer. Each time one changes, run <code>evaluateVisibility</code> again.</li>
+        <li>Show each question inside <code>Reveal</code>, which fades it in or out.</li>
+        <li>When a question becomes hidden, forget its answer (<code>unregister</code>).</li>
+        <li>Add the invisible bot-trap box.</li>
+        <li>On Submit: check in the browser first. If it's OK, send the answers.</li>
+        <li>If the server sends errors back, put each one on its question and move the cursor to the first.</li>
+      </ol>
+    </div>
+
+    <div class="fn">
+      <span class="fn-name">FieldRenderer({ field, control })</span>
+      <span class="fn-file">apps/web/src/components/fields/FieldRenderer.tsx</span>
+      <span class="fn-what">Picks the right input box for a question.</span>
+      <ol>
+        <li>Connect the question to the form library, so it knows its value and error.</li>
+        <li>Look at the type: <code>short_answer</code> gives a text box, <code>rating</code> gives stars, <code>mc_grid</code> gives a table of radios, and so on.</li>
+        <li>Wrap it in <code>FieldShell</code> (label, description, required star, error message), with screen-reader labels.</li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+</div>
